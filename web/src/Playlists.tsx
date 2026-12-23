@@ -35,7 +35,8 @@ export default function Playlists() {
   }
 
   return (<form onSubmit={submit} className="card">
-    <input type="text" className="input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Ссылка на видео" />
+    <label className="label" htmlFor="playlists-link">Получить плейлисты</label>
+    <input id="playlists-link" type="text" className="input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Ссылка на видео" />
     <button className="btn secondary" disabled={loading || !link.trim()} type="submit">{loading ? "..." : "Получить"}</button>
     {err && <p className="error">{err}</p>}
     {playlists && (

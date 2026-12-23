@@ -29,7 +29,8 @@ export default function WatchForm() {
   }
 
   return (<form onSubmit={submit} className="card">
-      <input type="text" className="input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Ссылка на видео" autoFocus />
+      <label className="label" htmlFor="watch-link">Смотреть видео</label>
+      <input id="watch-link" type="text" className="input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Ссылка на видео" autoFocus />
       <button className="btn" disabled={loading || !link.trim()} type="submit">{loading ? "..." : "Смотреть"}</button>
       {err && <p className="error">{err}</p>}
     </form>
