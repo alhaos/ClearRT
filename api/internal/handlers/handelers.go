@@ -1,19 +1,14 @@
 package handlers
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
-	"path"
-	"regexp"
 	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
 var (
-	idRe   = regexp.MustCompile(`^[0-9a-f]{32}$`)
 	client = &http.Client{Timeout: 10 * time.Second}
 )
 
@@ -45,35 +40,19 @@ func (h *Handlers) embedLinkHandler(ctx *gin.Context) {
 		return
 	}
 
-	u, err := url.Parse(req.URL)
+	id, err := videoID(req.URL)
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "bad url"})
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	id := path.Base(u.Path)
-	if !idRe.MatchString(id) {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "bad video id"})
-		return
-	}
-
-	resp, err := client.Get(fmt.Sprintf("https://rutube.ru/api/video/%s/", id))
+	var resp VideoLinkResp
+	endpoint := fmt.Sprintf("https://rutube.ru/api/video/%s/", id)
+	err = getJSON(ctx.Request.Context(), endpoint, &resp)
 	if err != nil {
 		ctx.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
 	}
-	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
-		ctx.JSON(http.StatusBadGateway, gin.H{"error": "rutube: " + resp.Status})
-		return
-	}
-
-	var v VideoLinkResp
-	if err := json.NewDecoder(resp.Body).Decode(&v); err != nil {
-		ctx.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
-		return
-	}
-
-	ctx.JSON(http.StatusOK, v)
+	ctx.JSON(http.StatusOK, resp)
 }
