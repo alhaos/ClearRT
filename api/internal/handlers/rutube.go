@@ -14,6 +14,29 @@ import (
 
 var idRe = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
+type Author struct {
+	ID json.Number `json:"id"`
+}
+
+type Results struct {
+	Playlists []Playlist `json:"results"`
+	Next      string     `json:"next"`
+}
+
+type Playlist struct {
+	ID    json.Number `json:"id"`
+	Title string      `json:"title"`
+}
+
+type PlaylistRest struct {
+	Title string `json:"title"`
+	URL   string `json:"url"`
+}
+
+type VideoAuthor struct {
+	Author Author `json:"author"`
+}
+
 func videoID(raw string) (string, error) {
 
 	u, err := url.Parse(raw)
