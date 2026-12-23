@@ -11,10 +11,12 @@ interface ErrorResponse {
 export default function Home() {
   const [link, setLink] = useState("");
   const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(false);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErr("");
+    setLoading(true);
 
     try {
       const r = await fetch("/api/embed", {
@@ -33,20 +35,29 @@ export default function Home() {
       window.location.href = data.embed_url;
     } catch {
       setErr("сервер недоступен");
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
-    <form onSubmit={submit} style={{ padding: 16 }}>
-      <input
-        value={link}
-        onChange={(e) => setLink(e.target.value)}
-        placeholder="ссылка rutube"
-        autoFocus
-        style={{ width: "75%", fontSize: 24 }}
-      />
-      <button style={{ fontSize: 24 }}>OK</button>
-      {err && <p>{err}</p>}
-    </form>
+    <div className="page">
+      <form className="card" onSubmit={submit}>
+        <h1 className="title">Rutube без лишнего</h1>
+        <div className="row">
+          <input
+            className="input"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="Ссылка на видео"
+            autoFocus
+          />
+          <button className="btn" disabled={loading || !link.trim()}>
+            {loading ? "..." : "Смотреть"}
+          </button>
+        </div>
+        {err && <p className="error">{err}</p>}
+      </form>
+    </div>
   );
 }
