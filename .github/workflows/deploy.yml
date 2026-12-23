@@ -1,5 +1,3 @@
-## tmp
-
 name: deploy-api
 
 on:
