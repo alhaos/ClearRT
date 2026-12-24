@@ -1,6 +1,6 @@
 import Playlists from "./Playlists";
 import WatchForm from "./WatchForm";
-import Stream from "./stream";
+import Stream from "./Stream";
 
 export default function App() {
   return (
