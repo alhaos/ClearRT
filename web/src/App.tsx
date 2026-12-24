@@ -1,5 +1,6 @@
 import Playlists from "./Playlists";
 import WatchForm from "./WatchForm";
+import Stream from "./stream";
 
 export default function App() {
   return (
@@ -7,6 +8,7 @@ export default function App() {
       <h1 className="title">Rutube без лишнего</h1>
       <WatchForm />
       <Playlists />
+      <Stream />
     </div>
   )
 }

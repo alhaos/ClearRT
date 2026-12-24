@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      "/api": "http://localhost:8888", // порт своего Go-сервера
+      "/api": "http://localhost:8090", // порт своего Go-сервера
     },
   },
 });

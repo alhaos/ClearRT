@@ -37,6 +37,13 @@ type VideoAuthor struct {
 	Author Author `json:"author"`
 }
 
+type StreamResponse struct {
+	VideoBalancer struct {
+		Default string `json:"default"`
+		M3U8    string `json:"m3u8"`
+	} `json:"video_balancer"`
+}
+
 func videoID(raw string) (string, error) {
 
 	u, err := url.Parse(raw)

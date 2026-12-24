@@ -31,6 +31,7 @@ func (h *Handlers) Register(router *gin.Engine) {
 	{
 		api.POST("/embed", h.embedLinkHandler)
 		api.POST("/playlists", h.playlistsHandler)
+		api.POST("/stream", h.streamHandler)
 	}
 }
 
@@ -99,4 +100,39 @@ func (h *Handlers) playlistsHandler(ctx *gin.Context) {
 		endpoint = page.Next
 	}
 	ctx.JSON(http.StatusOK, gin.H{"playlists": out})
+}
+
+func (h *Handlers) streamHandler(ctx *gin.Context) {
+
+	var req VideoIDRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "bad request"})
+		return
+	}
+
+	id, err := videoID(req.URL)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	var resp StreamResponse
+	endpoint := fmt.Sprintf("https://rutube.ru/api/play/options/%s/", id)
+	err = getJSON(ctx.Request.Context(), endpoint, &resp)
+	if err != nil {
+		ctx.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+		return
+	}
+
+	src := resp.VideoBalancer.M3U8
+	if src == "" {
+		src = resp.VideoBalancer.Default
+	}
+
+	if src == "" {
+		ctx.JSON(http.StatusBadGateway, gin.H{"error": "stream not found"})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"src": src})
 }

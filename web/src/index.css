@@ -115,3 +115,10 @@ body {
   color: #8a8f99;
   text-align: center;
 }
+
+.player {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 12px;
+}
