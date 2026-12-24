@@ -15,6 +15,10 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface StreamResponse {
+  src: string;
+}
+
 export async function post<T>(endpoint: string, url: string): Promise<T> {
 
     const r = await fetch(endpoint, {
