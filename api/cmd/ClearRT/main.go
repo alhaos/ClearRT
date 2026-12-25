@@ -11,9 +11,9 @@ import (
 
 func main() {
 
-	token := os.Getenv("CLEARRT_TOKEN")
+	token := os.Getenv("TOKEN")
 	if token == "" {
-		fmt.Fprintf(os.Stderr, "variable CLEARRT_TOKEN not set or empty")
+		fmt.Fprintf(os.Stderr, "variable TOKEN not set or empty")
 		os.Exit(1)
 	}
 
