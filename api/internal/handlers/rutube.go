@@ -1,18 +1,13 @@
 package handlers
 
 import (
-	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"net/http"
-	"net/url"
-	"path"
-	"regexp"
 	"time"
-)
 
-var idRe = regexp.MustCompile(`^[0-9a-f]{32}$`)
+	"github.com/alhaos/ClearRT/internal/rutube"
+	"github.com/gin-gonic/gin"
+)
 
 type Author struct {
 	ID json.Number `json:"id"`
@@ -37,55 +32,44 @@ type VideoAuthor struct {
 	Author Author `json:"author"`
 }
 
-type StreamResponse struct {
-	VideoBalancer struct {
-		Default string `json:"default"`
-		M3U8    string `json:"m3u8"`
-	} `json:"video_balancer"`
+func (h *Handlers) addItemHandler(ctx *gin.Context) {
+
+	var item rutube.Info
+
+	err := ctx.ShouldBindJSON(&item)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if item.ID == "" {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "empty id"})
+		return
+	}
+
+	if item.Src == "" {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "empty source"})
+		return
+	}
+
+	if item.Expires <= time.Now().Unix() {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "link is expired"})
+		return
+	}
+
+	h.store.Add(item)
+
+	ctx.Status(http.StatusNoContent)
 }
 
-func videoID(raw string) (string, error) {
+func (h *Handlers) deleteItemHandler(ctx *gin.Context) {
 
-	u, err := url.Parse(raw)
-	if err != nil {
-		return "", fmt.Errorf("bad url: %w", err)
+	id := ctx.Param("id")
+
+	if !h.store.Delete(id) {
+		ctx.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+		return
 	}
 
-	id := path.Base(u.Path)
-
-	if !idRe.MatchString(id) {
-		return "", errors.New("invalid id")
-	}
-
-	return id, nil
-}
-
-func getJSON(ctx context.Context, endpoint string, out any) error {
-
-	const timeout = time.Second * 5
-
-	ctxWT, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctxWT, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return err
-	}
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("request error: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("rutube: %s", resp.Status)
-	}
-
-	err = json.NewDecoder(resp.Body).Decode(out)
-	if err != nil {
-		return fmt.Errorf("response json parse error: %w", err)
-	}
-
-	return nil
+	ctx.Status(http.StatusNoContent)
 }

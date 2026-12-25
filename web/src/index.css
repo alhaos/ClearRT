@@ -122,3 +122,27 @@ body {
   background: #000;
   border-radius: 12px;
 }
+
+.player {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 12px;
+}
+
+.list button {
+  display: block;
+  width: 100%;
+  padding: 16px 20px;
+  font-size: 20px;
+  text-align: left;
+  color: inherit;
+  background: #1a1d24;
+  border: 0;
+  border-radius: 12px;
+}
+
+.list button.active {
+  background: #3d8bfd;
+  color: #fff;
+}

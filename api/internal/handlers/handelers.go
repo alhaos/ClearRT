@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/alhaos/ClearRT/internal/rutube"
+	"github.com/alhaos/ClearRT/internal/store"
 	"github.com/gin-gonic/gin"
 )
 
@@ -12,7 +14,10 @@ var (
 	client = &http.Client{Timeout: 10 * time.Second}
 )
 
-type Handlers struct{}
+type Handlers struct {
+	store *store.Store
+	token string
+}
 
 type VideoIDRequest struct {
 	URL string `json:"url"`
@@ -22,8 +27,11 @@ type VideoLinkResp struct {
 	EmbedURL string `json:"embed_url"`
 }
 
-func New() *Handlers {
-	return &Handlers{}
+func New(s *store.Store, token string) *Handlers {
+	return &Handlers{
+		store: s,
+		token: token,
+	}
 }
 
 func (h *Handlers) Register(router *gin.Engine) {
@@ -31,7 +39,13 @@ func (h *Handlers) Register(router *gin.Engine) {
 	{
 		api.POST("/embed", h.embedLinkHandler)
 		api.POST("/playlists", h.playlistsHandler)
-		api.POST("/stream", h.streamHandler)
+		api.GET("/items", h.itemsHandler)
+	}
+
+	secured := api.Group("", requireToken(h.token))
+	{
+		secured.POST("/items", h.addItemHandler)
+		secured.DELETE("/items/:id", h.deleteItemHandler)
 	}
 }
 
@@ -42,7 +56,7 @@ func (h *Handlers) embedLinkHandler(ctx *gin.Context) {
 		return
 	}
 
-	id, err := videoID(req.URL)
+	id, err := rutube.VideoID(req.URL)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -50,7 +64,7 @@ func (h *Handlers) embedLinkHandler(ctx *gin.Context) {
 
 	var resp VideoLinkResp
 	endpoint := fmt.Sprintf("https://rutube.ru/api/video/%s/", id)
-	err = getJSON(ctx.Request.Context(), endpoint, &resp)
+	err = rutube.GetJSON(ctx.Request.Context(), endpoint, &resp)
 	if err != nil {
 		ctx.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
@@ -67,7 +81,7 @@ func (h *Handlers) playlistsHandler(ctx *gin.Context) {
 		return
 	}
 
-	id, err := videoID(req.URL)
+	id, err := rutube.VideoID(req.URL)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -75,7 +89,7 @@ func (h *Handlers) playlistsHandler(ctx *gin.Context) {
 
 	var video VideoAuthor
 	endpoint := fmt.Sprintf("https://rutube.ru/api/video/%s/", id)
-	err = getJSON(ctx.Request.Context(), endpoint, &video)
+	err = rutube.GetJSON(ctx.Request.Context(), endpoint, &video)
 	if err != nil {
 		ctx.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
@@ -87,7 +101,7 @@ func (h *Handlers) playlistsHandler(ctx *gin.Context) {
 
 		var page Results
 
-		err = getJSON(ctx.Request.Context(), endpoint, &page)
+		err = rutube.GetJSON(ctx.Request.Context(), endpoint, &page)
 		if err != nil {
 			ctx.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 			return
@@ -110,15 +124,15 @@ func (h *Handlers) streamHandler(ctx *gin.Context) {
 		return
 	}
 
-	id, err := videoID(req.URL)
+	id, err := rutube.VideoID(req.URL)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	var resp StreamResponse
+	var resp rutube.StreamResponse
 	endpoint := fmt.Sprintf("https://rutube.ru/api/play/options/%s/", id)
-	err = getJSON(ctx.Request.Context(), endpoint, &resp)
+	err = rutube.GetJSON(ctx.Request.Context(), endpoint, &resp)
 	if err != nil {
 		ctx.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 		return
@@ -135,4 +149,9 @@ func (h *Handlers) streamHandler(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{"src": src})
+}
+
+func (h *Handlers) itemsHandler(ctx *gin.Context) {
+	items := h.store.List()
+	ctx.JSON(http.StatusOK, gin.H{"items": items})
 }

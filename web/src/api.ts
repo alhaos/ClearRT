@@ -19,6 +19,17 @@ export interface StreamResponse {
   src: string;
 }
 
+export interface Item {
+  id: string;
+  title: string;
+  src: string;
+  expires: number;
+}
+
+export interface ItemsResponse {
+  items: Item[];
+}
+
 export async function post<T>(endpoint: string, url: string): Promise<T> {
 
     const r = await fetch(endpoint, {
@@ -31,6 +42,17 @@ export async function post<T>(endpoint: string, url: string): Promise<T> {
       const data: ErrorResponse = await r.json()
       throw new Error(data.error)
     }
+
+  return await r.json()
+}
+
+export async function get<T>(endpoint: string): Promise<T> {
+  const r = await fetch(endpoint)
+
+  if (!r.ok) {
+    const data: ErrorResponse = await r.json()
+    throw new Error(data.error)
+  }
 
   return await r.json()
 }

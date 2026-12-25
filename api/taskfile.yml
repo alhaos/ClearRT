@@ -2,5 +2,7 @@ version: "3"
 
 tasks:
     default:
+        env:
+            CLEARRT_TOKEN: 86f0e7ea-5572-4218-9109-50056cb3cc87
         cmds:
-            - go run ./...
+            - 'go run .\\cmd\\ClearRT\\main.go'
